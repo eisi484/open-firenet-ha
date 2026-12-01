@@ -309,7 +309,8 @@ async def async_setup_entry(
                 # If legacy pellet sensor already handles pellet_level, skip duplicate keys
                 if ext_id == "pellet_level" and "pellet" in coordinator.data:
                     continue
-                for val_key, val in ext_data.items():
+                values = ext_data.get("values") if isinstance(ext_data.get("values"), dict) else ext_data
+                for val_key, val in values.items():
                     if val_key in ("enabled", "running", "healthy", "status"):
                         continue
                     if isinstance(val, bool):
@@ -434,7 +435,9 @@ class OpenFirenetExtensionSensor(CoordinatorEntity[OpenFirenetCoordinator], Sens
 
     @property
     def native_value(self) -> Any:
-        return self.coordinator.data.get("extensions", {}).get(self._ext_id, {}).get(self._val_key)
+        ext = self.coordinator.data.get("extensions", {}).get(self._ext_id, {})
+        values = ext.get("values") if isinstance(ext.get("values"), dict) else ext
+        return values.get(self._val_key)
 
 
 class OpenFirenetSensor(CoordinatorEntity[OpenFirenetCoordinator], SensorEntity):
