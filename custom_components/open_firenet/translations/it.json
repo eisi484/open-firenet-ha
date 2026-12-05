@@ -140,6 +140,9 @@
       },
       "multiair_2_area": {
         "name": "Regolazione della convezione MultiAir 2"
+      },
+      "thermostat_power_level": {
+        "name": "Termostato: livello di potenza"
       }
     },
     "sensor": {
@@ -228,6 +231,12 @@
       },
       "pellet_distance_cm": {
         "name": "Distanza livello pellet"
+      },
+      "ignition_count": {
+        "name": "Accensioni"
+      },
+      "on_off_cycles": {
+        "name": "Cicli acceso/spento"
       }
     },
     "time": {

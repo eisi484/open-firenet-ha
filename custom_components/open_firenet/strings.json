@@ -140,6 +140,9 @@
       },
       "multiair_2_area": {
         "name": "MultiAir 2 Convection Trim"
+      },
+      "thermostat_power_level": {
+        "name": "Thermostat Power Level"
       }
     },
     "sensor": {
@@ -228,6 +231,12 @@
       },
       "pellet_distance_cm": {
         "name": "Pellet Level Distance"
+      },
+      "ignition_count": {
+        "name": "Ignitions"
+      },
+      "on_off_cycles": {
+        "name": "On/Off Cycles"
       }
     },
     "time": {
