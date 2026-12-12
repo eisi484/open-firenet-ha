@@ -337,7 +337,7 @@ async def async_setup_entry(
                     continue
                 values = ext_data.get("values") if isinstance(ext_data.get("values"), dict) else ext_data
                 for val_key, val in values.items():
-                    if val_key in ("enabled", "running", "healthy", "status"):
+                    if val_key in ("enabled", "running", "healthy", "fault", "status"):
                         continue
                     if isinstance(val, bool):
                         continue
@@ -345,7 +345,7 @@ async def async_setup_entry(
                     if key_pair not in known_ext_keys:
                         known_ext_keys.add(key_pair)
                         new_entities.append(
-                            OpenFirenetExtensionSensor(coordinator, entry, ext_id, val_key)
+                            OpenFirenetExtensionSensor(coordinator, entry, ext_id, val_key, val)
                         )
         if new_entities:
             async_add_entities(new_entities)
@@ -354,14 +354,17 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(_discover_extensions))
 
 
-def _infer_sensor_metadata(ext_id: str, val_key: str) -> dict[str, Any]:
+def _infer_sensor_metadata(ext_id: str, val_key: str, val: Any = None) -> dict[str, Any]:
+    if isinstance(val, str):
+        return {
+            "device_class": None,
+            "native_unit_of_measurement": None,
+            "state_class": None,
+            "icon": "mdi:information-outline",
+        }
     key = val_key.lower()
-    if "distance" in key or key.endswith("_cm") or key.endswith("_mm") or key.endswith("_m"):
-        unit = (
-            UnitOfLength.MILLIMETERS
-            if key.endswith("_mm")
-            else (UnitOfLength.METERS if key.endswith("_m") else UnitOfLength.CENTIMETERS)
-        )
+    if "distance" in key or key.endswith("_cm") or key.endswith("_mm"):
+        unit = UnitOfLength.MILLIMETERS if key.endswith("_mm") else UnitOfLength.CENTIMETERS
         return {
             "device_class": SensorDeviceClass.DISTANCE,
             "native_unit_of_measurement": unit,
@@ -376,14 +379,14 @@ def _infer_sensor_metadata(ext_id: str, val_key: str) -> dict[str, Any]:
             "state_class": SensorStateClass.MEASUREMENT,
             "icon": "mdi:weight-kilogram",
         }
-    if "percent" in key or key.endswith("_pct") or "level" in key:
+    if "percent" in key or key.endswith("_pct") or key == "level":
         return {
             "device_class": None,
             "native_unit_of_measurement": PERCENTAGE,
             "state_class": SensorStateClass.MEASUREMENT,
             "icon": "mdi:gauge",
         }
-    if "temp" in key or key.endswith("_c"):
+    if "temp" in key or key.endswith("_celsius"):
         return {
             "device_class": SensorDeviceClass.TEMPERATURE,
             "native_unit_of_measurement": UnitOfTemperature.CELSIUS,
@@ -421,6 +424,7 @@ class OpenFirenetExtensionSensor(CoordinatorEntity[OpenFirenetCoordinator], Sens
         entry: ConfigEntry,
         ext_id: str,
         val_key: str,
+        initial_val: Any = None,
     ) -> None:
         super().__init__(coordinator)
         self._entry = entry
@@ -432,7 +436,7 @@ class OpenFirenetExtensionSensor(CoordinatorEntity[OpenFirenetCoordinator], Sens
         self._attr_name = f"{ext_title} {val_title}"
         self._attr_unique_id = f"{entry.entry_id}_ext_{ext_id}_{val_key}"
 
-        meta = _infer_sensor_metadata(ext_id, val_key)
+        meta = _infer_sensor_metadata(ext_id, val_key, initial_val)
         self._attr_device_class = meta.get("device_class")
         self._attr_native_unit_of_measurement = meta.get("native_unit_of_measurement")
         self._attr_state_class = meta.get("state_class")

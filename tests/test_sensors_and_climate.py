@@ -206,3 +206,51 @@ async def test_generic_extension_unavailable_when_unhealthy(hass, bridge):
     assert sensor is not None
     assert sensor.state == "unavailable"
 
+
+async def test_nested_extension_values_and_metadata_inference(hass, bridge):
+    bridge.state["extensions"] = {
+        "custom_ext": {
+            "enabled": True,
+            "running": True,
+            "healthy": True,
+            "fault": False,
+            "status": "ok",
+            "values": {
+                "mode": "auto",
+                "fill_level_raw": 512,
+                "count_m": 42,
+                "items_c": 7,
+                "level_percent": 64.5,
+                "low": True,
+            },
+        }
+    }
+    entry = await _setup(hass, bridge)
+
+    mode_state = hass.states.get(_entity_id(hass, entry, "sensor", "ext_custom_ext_mode"))
+    assert mode_state is not None
+    assert mode_state.state == "auto"
+    assert mode_state.attributes.get("state_class") is None
+    assert mode_state.attributes.get("unit_of_measurement") is None
+
+    raw_state = hass.states.get(_entity_id(hass, entry, "sensor", "ext_custom_ext_fill_level_raw"))
+    assert raw_state is not None
+    assert raw_state.attributes.get("unit_of_measurement") is None
+
+    m_state = hass.states.get(_entity_id(hass, entry, "sensor", "ext_custom_ext_count_m"))
+    assert m_state is not None
+    assert m_state.attributes.get("unit_of_measurement") is None
+
+    c_state = hass.states.get(_entity_id(hass, entry, "sensor", "ext_custom_ext_items_c"))
+    assert c_state is not None
+    assert c_state.attributes.get("unit_of_measurement") is None
+
+    pct_state = hass.states.get(_entity_id(hass, entry, "sensor", "ext_custom_ext_level_percent"))
+    assert pct_state is not None
+    assert pct_state.attributes.get("unit_of_measurement") == "%"
+
+    low_state = hass.states.get(_entity_id(hass, entry, "binary_sensor", "ext_bin_custom_ext_low"))
+    assert low_state is not None
+    assert low_state.state == "on"
+
+

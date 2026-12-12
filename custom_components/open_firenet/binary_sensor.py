@@ -85,13 +85,14 @@ BINARY_SENSOR_TYPES: tuple[OpenFirenetBinarySensorDescription, ...] = (
         device_class=BinarySensorDeviceClass.PROBLEM,
         icon="mdi:alert-circle-outline",
         optional=True,
-        value_fn=lambda data: (bool(data.get("pellet", {}).get("low_level", False)) or data.get("stove", {}).get("error_code") == 1) if data.get("pellet", {}).get("available") else None,
+        value_fn=lambda data: bool(data.get("pellet", {}).get("low_level", False)) if data.get("pellet", {}).get("available") else None,
     ),
     OpenFirenetBinarySensorDescription(
         key="pellet_empty",
         name="Pellet Hopper Empty",
         device_class=BinarySensorDeviceClass.PROBLEM,
         icon="mdi:alert-circle-outline",
+        entity_registry_enabled_default=False,
         value_fn=lambda data: data.get("stove", {}).get("error_code") == 1,
     ),
 )
@@ -145,7 +146,7 @@ async def async_setup_entry(
                     continue
                 values = ext_data.get("values") if isinstance(ext_data.get("values"), dict) else ext_data
                 for val_key, val in values.items():
-                    if val_key in ("enabled", "running", "healthy", "status"):
+                    if val_key in ("enabled", "running", "healthy", "fault", "status"):
                         continue
                     if isinstance(val, bool):
                         key_pair = (ext_id, val_key)
