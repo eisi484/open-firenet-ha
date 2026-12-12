@@ -147,18 +147,37 @@ async def test_pellet_level_sensors_not_created_when_not_available(hass, bridge)
     assert _entity_id(hass, entry, "binary_sensor", "pellet_low") is None
 
 
+async def test_pellet_empty_binary_sensor_disabled_by_default(hass, bridge):
+    bridge.state["stove"]["error_code"] = 0
+    entry = await _setup(hass, bridge)
+    entity_id = _entity_id(hass, entry, "binary_sensor", "pellet_empty")
+    assert entity_id is not None
+    reg_entry = er.async_get(hass).async_get(entity_id)
+    assert reg_entry is not None
+    assert reg_entry.disabled_by == er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(entity_id) is None
+
+
 async def test_pellet_empty_binary_sensor(hass, bridge):
     bridge.state["stove"]["error_code"] = 0
     entry = await _setup(hass, bridge)
-    assert hass.states.get(_entity_id(hass, entry, "binary_sensor", "pellet_empty")).state == "off"
+    entity_id = _entity_id(hass, entry, "binary_sensor", "pellet_empty")
+    er.async_get(hass).async_update_entity(entity_id, disabled_by=None)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "off"
 
 
 async def test_pellet_empty_binary_sensor_when_error_code_1(hass, bridge):
     bridge.state["stove"]["error_code"] = 1
     bridge.state["pellet"] = {"available": True, "low_level": False}
     entry = await _setup(hass, bridge)
-    assert hass.states.get(_entity_id(hass, entry, "binary_sensor", "pellet_empty")).state == "on"
-    assert hass.states.get(_entity_id(hass, entry, "binary_sensor", "pellet_low")).state == "on"
+    entity_id = _entity_id(hass, entry, "binary_sensor", "pellet_empty")
+    er.async_get(hass).async_update_entity(entity_id, disabled_by=None)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "on"
+    assert hass.states.get(_entity_id(hass, entry, "binary_sensor", "pellet_low")).state == "off"
 
 
 async def test_generic_extension_sensors_dynamically_created(hass, bridge):
